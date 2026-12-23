@@ -1,0 +1,6 @@
+{
+  "name": "nakupovalni-seznam",
+  "private": true,
+  "type": "module",
+  "description": "Nakupovalni seznam iz receptov – statična PWA, vsi podatki ostanejo na napravi"
+}
