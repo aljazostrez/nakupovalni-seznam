@@ -4,7 +4,7 @@ Spletna aplikacija za iPhone. Shraniš recepte, izbereš, kaj boš kuhal, in apl
 
 - **Vnos recepta:** povezava do spletne strani, fotoaparat, slika iz galerije (tudi več hkrati), prilepljeno besedilo ali ročni vpis. Shranijo se samo ime, porcije in sestavine, brez postopka.
 - **Urejanje sestavin:** pred shranjevanjem in kadarkoli pozneje v stolpcih količina, enota in sestavina popraviš, kar želiš; vrstico dodaš ali odstraniš.
-- **Sestavine brez količine** (»cimet«, »malo mleka«, tudi »0 rum«) dobijo privzeto: ščepec za začimbe, žlica za tekočine in shrambo, šopek za zelišča, sicer 1 kos. Pravila so v `DEF` in `DEF_CAT` v `app.js`.
+- **Sestavine brez količine** (»cimet«, »malo mleka«, tudi »0 rum«) dobijo privzeto: ščepec za začimbe, žlica za tekočine in shrambo, šopek za zelišča, sicer 1 kos. Te količine se med recepti ne seštevajo: malo limonine lupinice v treh receptih je ena limona, malo mleka ob 2 dl mleka pa ne spremeni ničesar. Sok in lupinica se računata iz iste limone (45 ml soka na limono). Pravila so v `DEF` in `DEF_CAT` v `app.js`.
 - **Seštevanje:** »250 g moke« in »moka 100 g« postaneta »Moka 350 g«. Aplikacija razume slovenske sklone, decimalno vejico, ulomke (½, 1 1/2), razpone (2–3; upošteva večjo številko) ter enote od mg do žlic in ščepcev. Enote, ki jih ni mogoče pretvoriti, izpiše posebej (»250 g + 1 žlica«).
 - **Porcije:** pri vsakem izbranem receptu nastaviš število porcij, količine se preračunajo.
 - **V trgovini:** tapneš izdelek, ko je v košarici. Če pozneje dodaš recept in se količina poveča, se izdelek spet odpre.
@@ -52,11 +52,11 @@ Odpri URL v Safariju → **Deli → Dodaj na začetni zaslon**. Tako aplikacija 
 
 ## Podatkovni model (localStorage, predpona `ns:`)
 
-- `ns:recipes` – `{ [id]: {id, name, servings (ali null), lines:[vrstica sestavine], url, source:'roka'|'url'|'slika'|'besedilo', created, updated} }`. Sestavine so shranjene kot besedilo in se razčlenijo sproti; vrstica, ki se konča z dvopičjem, je podnaslov.
+- `ns:recipes` – `{ [id]: {id, name, servings (ali null), lines:[vrstica sestavine], url, source:'roka'|'url'|'slika'|'besedilo', created, updated} }`. Sestavine so shranjene kot besedilo in se razčlenijo sproti; vrstica, ki se konča z dvopičjem, je podnaslov, vprašaj na začetku (`?1 ščepec cimet`) pa pomeni privzeto količino.
 - `ns:plan` – `[{id (recept), n}]`; `n` je število porcij, pri receptu brez porcij pa večkratnik
 - `ns:list` – `{extras:[{id, text}], done, removed, need}`; `done` in `removed` sta `{ [ključ živila]: {enota: količina ob oznaki} }`, `need` so živila iz »Vedno imam doma«, ki jih je tokrat treba kupiti. Sam seznam se vedno izračuna iz `plan` in `extras`.
 - `ns:cats` – `{ [ključ živila]: oddelek }`, ročno izbrani oddelki
 - `ns:settings` – `{pantry:[ime], lastExport}`
-- `ns:draft` – nedokončan recept, sestavine kot `rows:[{q, u, t, h, raw}]` (količina, enota, ime, podnaslov) (obstane, če se aplikacija zapre)
+- `ns:draft` – nedokončan recept, sestavine kot `rows:[{q, u, t, h, a, raw}]` (količina, enota, ime, podnaslov, privzeta količina) (obstane, če se aplikacija zapre)
 
 Izvoz: `{app:'nakupovalni-seznam', v:1, exported, data}`.
