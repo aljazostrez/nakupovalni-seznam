@@ -207,7 +207,7 @@ function unitOf(tok) {
   for (const [re, base, f, lab] of METRIC) if (re.test(p)) return {base, f, lab};
   if (t === 'I') return {base: 'ml', f: 1000, lab: 'l'}; // OCR: l ↔ I
   if (/^žlič\.?$/i.test(tok)) return {base: 'zlicka', f: 1};
-  const u = UNITS.find(x => x.re.test(p)); return u ? {base: u.k, f: 1} : null;
+  const u = UNITS.find(x => x.re.test(p)); return u ? {base: u.k === 'kos' ? '' : u.k, f: 1} : null;
 }
 function takeUnit(s) {
   const t = s.split(/\s+/); let i = 0, small = false;
@@ -231,6 +231,7 @@ function parseLine(raw) {
   const notes = [];
   s = s.replace(/^(za [^:\d]{2,25}):\s*/i, (_, a) => { notes.push(a); return ''; });
   s = s.replace(VAGUE, (_, a) => { notes.push(a); return ' '; }).replace(/\(([^)]*)\)?/g, (_, a) => { if (a.trim()) notes.push(a.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+  s = s.replace(/^0+(?:[.,]0+)?\s+(?=\p{L})/u, ''); // nekatere strani pred sestavino brez količine zapišejo 0
   s = s.replace(/^(približno|pribl\.|cca\.?|ca\.?|okoli|okrog|vsaj|največ|about|approx\.?|~|≈)\s*(?=[\d\p{L}])/iu, '').replace(/^(malo|nekaj|par|some|a few)\s+(?=\p{L})/iu, (_, a) => { notes.push(a.toLowerCase()); return ''; });
   // »sok 1 limone«, »lupina ene pomaranče«
   s = s.replace(/^((?:naribana\s+)?(?:sok|lupin(?:ic)?a))\s+(\S+)\s+((?:limon|limet|pomaran)\p{L}*)$/iu, (m, a, b, c) => { if (!takeQty(b + ' ' + c)) return m; notes.push(a.toLowerCase()); return b + ' ' + c; });
@@ -246,6 +247,12 @@ function parseLine(raw) {
     if (!q) { // »ščepec soli« brez števila
       const t = takeUnit(s); if (t && t.rest && t.u.f === 1 && !/^(g|ml)$/.test(t.u.base) && !lex(s.split(' ').slice(0, 2))) { q = {v: 1, lo: null}; u = t.u; body = t.rest; }
     }
+  }
+  // »kisla smetana (0,5 l)« in »sladkor po okusu (jaz dam 10 žlic)«: količina je v oklepaju
+  if (!q || !u) for (let i = 0; i < notes.length; i++) {
+    const m = notes[i].match(new RegExp(`(?:^|\\s)((?:${N_SRC})\\s*\\p{L}+)\\.?$`, 'u')), k = m && takeQty(m[1]), t = k && takeUnit(k.rest);
+    if (!t || t.rest || q && !(/^(g|ml)$/.test(t.u.base) && m[0].trim() === notes[i])) continue;
+    q = {v: k.v * (q ? q.v : 1), lo: null}; u = t.u; notes.splice(i, 1); break;
   }
   if (q) { out.qty = q.v; out.lo = q.lo; }
   if (u) { out.unit = u.base; out.f = u.f; out.lab = u.lab || ''; }
@@ -283,22 +290,48 @@ function fAmt(unit, v) {
   const whole = Math.abs(v - Math.round(v)) < .02;
   return fq(v) + ' ' + UF[unit][whole ? plIdx(Math.round(v)) : 4];
 }
-// količina v receptu ostane v zapisani enoti (dag, dl …)
-function lineAmt(p, k) {
-  if (p.qty == null) return '';
-  const lo = p.lo != null ? p.lo * k : null, v = p.qty * k;
-  if (p.lab) return (lo != null ? fmt(lo, 1) + '–' : '') + (p.lab === 'g' && v >= 1000 ? fmt(v / 1000, 2) + ' kg' : fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0) + ' ' + p.lab);
-  return (lo != null ? fq(lo) + '–' : '') + fAmt(p.unit, v);
+/* Količina v receptu ostane v zapisani enoti (dag, dl …): q = število, u = oznaka enote, l = izpis enote */
+const uLabel = (u, v) => UF[u] ? UF[u][v == null || Math.abs(v - Math.round(v)) < .02 ? plIdx(Math.round(v ?? 1)) : 4] : u;
+function amtParts(p, k) {
+  if (p.qty == null) return {q: '', u: 'kos', l: ''};
+  let lo = p.lo != null ? p.lo * k : null, v = p.qty * k, u = p.lab || p.unit || 'kos';
+  if (u === 'g' && v >= 1000) { u = 'kg'; v /= 1000; lo = lo && lo / 1000; }
+  const f = p.lab ? x => fmt(x, x < 10 ? 2 : x < 100 ? 1 : 0) : fq;
+  return {q: (lo != null ? f(lo) + '–' : '') + f(v), u, l: uLabel(u, v)};
 }
+const lineAmt = (p, k) => { const a = amtParts(p, k); return a.q && a.q + (a.u === 'kos' ? '' : ' ' + a.l); };
 
-/* Vrstica za urejanje: q = količina, t = ime; raw ostane nespremenjen, dokler vrstice ne popraviš */
-function toRow(raw) {
-  const p = parseLine(raw); if (!p) return null;
-  return p.head || p.qty == null ? {q: '', t: p.raw.replace(/^[\s•·*–—-]+/, ''), raw: p.raw} : {q: lineAmt(p, 1), t: p.text + (p.extra ? ` (${p.extra})` : ''), raw: p.raw};
+/* Privzeta količina, kadar je recept ne navaja (»cimet«, »malo mleka«) */
+const DEF = [
+  [/^(sladkor v prahu)$/, 'zlica'], [/^(lovor)$/, 'list'], [/^(rum|kakav|jedilni skrob|mak)$/, 'zlica'], [/^(pecilni prasek|soda bikarbona|mleta paprika|vegeta)$/, 'zlicka'],
+  [/^(kvas|suhi kvas|vanilin sladkor|vanilijev puding|zelatina)$/, 'vrecka'], [/^(barva za zivila)$/, 'kapljica'], [/^(papir za peko|vanilijev strok|jajca|rumenjaki|beljaki|mocarela)$/, 'kos'],
+  [/^(petersilj|drobnjak|koper|koriander|meta|bazilika|zajbelj|pehtran)$/, 'sopek'], [/^(cesen)$/, 'strok'],
+  [/(testenine|spageti|makaroni|rezanci|riz|njoki|lazanja|polenta|kuskus|bulgur|kvinoja|kasa|juha)$/, 'zavitek'], [/(jusna kocka|cokolada|kumarice|slive)$/, 'kos']
+];
+const DEF_CAT = {zac: 'scepec', mleko: 'zlica', shr: 'zlica', pij: 'dl'};
+function defUnit(name) { const c = canon(name), n = plain(c.known ? c.noun : name), h = DEF.find(([re]) => re.test(n)); return h ? h[1] : c.known && DEF_CAT[c.cat] || 'kos'; }
+
+/* Vrstica za urejanje: q = količina, u = enota, t = ime, h = podnaslov; raw ostane nespremenjen, dokler vrstice ne popraviš */
+function toRows(lines) {
+  return lines.flatMap(l => {
+    const P = parseMulti(l);
+    return P.map(p => {
+      if (p.head) return {h: true, q: '', u: '', t: p.raw.replace(/^[\s•·*–—-]+/, ''), raw: p.raw};
+      const note = p.extra.split(', ').filter(x => x && (p.qty != null || !/^(malo|nekaj|par|po okusu|po želji|po potrebi)$/i.test(x))).join(', '), t = p.text + (note ? ` (${note})` : '');
+      if (p.qty == null) return {q: '1', u: defUnit(p.name), t, raw: null};
+      const a = amtParts(p, 1); return {q: a.q, u: a.u, t, raw: P.length === 1 ? p.raw : null};
+    });
+  });
 }
-const toRows = lines => lines.map(toRow).filter(Boolean);
-const rowLine = x => (x.raw != null ? x.raw : x.q + ' ' + x.t).replace(/\s+/g, ' ').trim();
-const newRow = () => ({q: '', t: '', raw: null});
+const rowQty = q => { const p = parseLine(q + ' x'); return p && p.qty != null ? p : null; };
+function rowLine(x) {
+  if (x.raw != null) return x.raw;
+  const q = rowQty(x.q); if (x.h || !q) return x.t.trim();
+  return `${x.q.trim()} ${x.u === 'kos' ? '' : uLabel(x.u, q.qty)} ${x.t}`.replace(/\s+/g, ' ').trim();
+}
+const newRow = () => ({q: '', u: 'kos', t: '', raw: null});
+/* Vsaka sestavina dobi količino; podnaslovi ostanejo */
+const fillLines = lines => toRows(lines).map(rowLine).filter(Boolean);
 
 /* ---------- recept iz besedila (prilepljeno, OCR, spletna stran) ---------- */
 const H_ING = /^(sestavine|potrebujemo|potrebujete|potrebuješ|kaj potrebujemo|ingredients)\b[^.]{0,40}$/i;
@@ -592,15 +625,17 @@ function vAdd() {
   </div>${nav('')}`;
 }
 
-const ingGrid = L => `<div class="ing">${L.map((p, i) => { const e = i === L.length - 1 ? ' last' : ''; return p.head ? `<div class="hd">${esc(p.name)}</div>` : `<div class="q num${e}">${esc(p.a)}</div><div class="${e}">${esc(p.t)}${p.n ? ` <span class="sub">${esc(p.n)}</span>` : ''}</div>`; }).join('')}</div>`;
-const rowHtml = (x, i) => `<div class="er"><input type="text" class="num eq" data-i="${i}" value="${esc(x.q)}" placeholder="količina" aria-label="Količina" autocomplete="off" autocapitalize="off"><textarea class="et" data-i="${i}" rows="1" placeholder="sestavina" aria-label="Sestavina" autocapitalize="off" enterkeyhint="next">${esc(x.t)}</textarea><button class="icon bare" data-act="delRow" data-v="${i}" aria-label="Odstrani sestavino${x.t ? ': ' + esc(x.t) : ''}">${IC.x}</button></div>`;
+const ingGrid = L => `<div class="ing">${L.map((p, i) => { const e = i === L.length - 1 ? ' last' : ''; return p.head ? `<div class="hd">${esc(p.name)}</div>` : `<div class="q num${e}">${esc(p.q)}</div><div class="u${e}">${esc(p.l)}</div><div class="${e}">${esc(p.t)}${p.n ? ` <span class="sub">${esc(p.n)}</span>` : ''}</div>`; }).join('')}</div>`;
+const UOPT = ['kos', 'g', 'dag', 'kg', 'ml', 'dl', 'l', ...UNITS.map(u => u.k).filter(k => k !== 'kos')];
+const uOpts = x => { const q = rowQty(x.q), v = q ? q.qty : 1; return (UOPT.includes(x.u) ? UOPT : [x.u, ...UOPT]).map(u => `<option value="${u}"${u === x.u ? ' selected' : ''}>${uLabel(u, v)}</option>`).join(''); };
+const rowHtml = (x, i) => `<div class="er${x.h ? ' h' : ''}">${x.h ? '' : `<input type="text" inputmode="decimal" class="num eq" data-i="${i}" value="${esc(x.q)}" placeholder="0" aria-label="Količina" autocomplete="off"><select class="eu" data-i="${i}" aria-label="Enota">${uOpts(x)}</select>`}<textarea class="et" data-i="${i}" rows="1" placeholder="sestavina" aria-label="${x.h ? 'Podnaslov' : 'Sestavina'}" autocapitalize="off" enterkeyhint="next">${esc(x.t)}</textarea><button class="icon bare" data-act="delRow" data-v="${i}" aria-label="Odstrani sestavino${x.t ? ': ' + esc(x.t) : ''}">${IC.x}</button></div>`;
 function vEdit() {
   const d = S.draft; if (!d) return vAdd();
   return `<div class="wrap">${head(d.id ? 'Uredi recept' : 'Nov recept', d.id ? 'recipe' : 'add')}
   ${d.warn ? `<div class="note">${esc(d.warn)}</div>` : ''}
   <div><label class="f" for="dname">Ime</label><input type="text" id="dname" value="${esc(d.name)}" placeholder="npr. Palačinke" autocomplete="off"></div>
   <div style="max-width:160px"><label class="f" for="dserv">Število porcij</label><input type="text" id="dserv" inputmode="decimal" class="num" value="${esc(d.servings)}" placeholder="ni znano" autocomplete="off"></div>
-  <div><span class="f">Sestavine</span><div class="card list rows">${d.rows.map(rowHtml).join('')}<button class="addrow" data-act="addRow">${IC.plus} Dodaj sestavino</button></div></div>
+  <div><span class="f">Sestavine</span><div class="card list rows"><div class="er eh" aria-hidden="true"><span>Količina</span><span>Enota</span><span>Sestavina</span></div>${d.rows.map(rowHtml).join('')}<button class="addrow" data-act="addRow">${IC.plus} Dodaj sestavino</button></div></div>
   <button class="btn" data-act="saveRecipe">Shrani recept</button>
   ${d.id ? `<button class="btn danger${S.arm ? ' arm' : ''}" data-act="delRecipe">${S.arm ? 'Res izbrišem recept?' : 'Izbriši recept'}</button>` : ''}
   </div>`;
@@ -609,7 +644,7 @@ function vEdit() {
 function vRecipe() {
   const r = S.recipes[S.cur]; if (!r) return vRecipes();
   const p = planOf(r.id), n = p ? p.n : S.curBase || base(r), k = n / base(r);
-  const L = r.lines.map(parseLine).filter(Boolean).map(x => x.head ? x : {a: lineAmt(x, k), t: x.text, n: x.extra});
+  const L = r.lines.map(parseLine).filter(Boolean).map(x => x.head ? x : {...amtParts(x, k), t: x.text, n: x.extra});
   return `<div class="wrap">${head(r.name, S.back, `<button class="icon" data-act="edit" aria-label="Uredi recept">${IC.pen}</button>`)}
   ${r.url ? `<a class="sub" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(host(r.url))}</a>` : ''}
   <div class="card"><div class="row between"><h2 style="margin:0">Sestavine</h2><div class="row"><span class="sub">${r.servings ? 'porcije' : 'količina'}</span>${stepper(p ? 'planN' : 'curN', r.id, r, n)}</div></div>${ingGrid(L)}<button class="addrow" data-act="edit">${IC.pen} Uredi sestavine</button></div>
@@ -735,9 +770,11 @@ const A = {
   dropDraft: () => { S.draft = null; saveDraft(); render(); },
   edit: () => { const r = S.recipes[S.cur]; S.draft = {id: r.id, name: r.name, servings: r.servings ? inVal(r.servings) : '', rows: toRows(r.lines), url: r.url || '', source: r.source, warn: ''}; saveDraft(); go('edit'); },
   saveRecipe: () => {
-    const d = S.draft, name = d.name.trim(), lines = d.rows.filter(x => x.t.trim() || x.q.trim()).map(rowLine).filter(Boolean), sv = num(d.servings);
+    const d = S.draft, name = d.name.trim(), lines = fillLines(d.rows.map(rowLine)), sv = num(d.servings);
     if (!name) { toast('Vpiši ime recepta'); $('#dname').focus(); return; }
-    if (d.rows.some(x => x.q.trim() && !x.t.trim())) { toast('Pri eni od količin manjka ime sestavine'); document.querySelectorAll('.et')[d.rows.findIndex(x => x.q.trim() && !x.t.trim())].focus(); return; }
+    const no = d.rows.findIndex(x => x.q.trim() && !x.t.trim()), bad = d.rows.findIndex(x => !x.h && x.t.trim() && x.q.trim() && !/^[0,. ]+$/.test(x.q) && !rowQty(x.q));
+    if (no >= 0) { toast('Pri eni od količin manjka ime sestavine'); $(`.et[data-i="${no}"]`).focus(); return; }
+    if (bad >= 0) { toast('Količina mora biti število, npr. 1,5'); $(`.eq[data-i="${bad}"]`).focus(); return; }
     if (!lines.some(l => { const p = parseLine(l); return p && !p.head; })) { toast('Vpiši vsaj eno sestavino'); return; }
     const old = d.id && S.recipes[d.id], id = old ? old.id : 'r' + uid(), now = Date.now();
     const r = {id, name: name.slice(0, 120), servings: sv > 0 ? Math.min(99, Math.max(1, Math.round(sv))) : null, lines, url: d.url || '', source: d.source || 'roka', created: old ? old.created : now, updated: now};
@@ -745,7 +782,7 @@ const A = {
     S.recipes[id] = r; if (!save('recipes')) return;
     S.draft = null; saveDraft(); S.cur = id; S.curBase = null; S.back = 'recipes'; go('recipe'); toast('Recept shranjen');
   },
-  addRow: () => { S.draft.rows.push(newRow()); saveDraft(); render(); const q = document.querySelectorAll('.eq'); q[q.length - 1].focus(); },
+  addRow: () => { S.draft.rows.push(newRow()); saveDraft(); render(); $(`.eq[data-i="${S.draft.rows.length - 1}"]`).focus(); },
   delRow: v => { S.draft.rows.splice(+v, 1); if (!S.draft.rows.length) S.draft.rows.push(newRow()); saveDraft(); render(); },
   delRecipe: () => { if (!S.arm) { S.arm = true; render(); window.scrollTo(0, document.body.scrollHeight); return; } const id = S.draft.id; delete S.recipes[id]; save('recipes'); setPlan(id, 0); S.draft = null; saveDraft(); go('recipes'); toast('Recept izbrisan'); },
 
@@ -800,9 +837,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'url') A.urlGo();
   if (e.key === 'Enter' && e.target.id === 'extra') A.addExtra();
   if (e.key === 'Enter' && e.target.matches('.eq,.et')) { // količina → ime → naslednja vrstica
-    e.preventDefault(); const i = +e.target.dataset.i;
-    if (e.target.matches('.eq')) document.querySelectorAll('.et')[i].focus();
-    else if (i + 1 < S.draft.rows.length) document.querySelectorAll('.eq')[i + 1].focus(); else if (e.target.value.trim()) A.addRow();
+    e.preventDefault(); const i = +e.target.dataset.i, nx = $(`.eq[data-i="${i + 1}"]`) || $(`.et[data-i="${i + 1}"]`);
+    if (e.target.matches('.eq')) $(`.et[data-i="${i}"]`).focus();
+    else if (nx) nx.focus(); else if (e.target.value.trim()) A.addRow();
   }
 });
 document.addEventListener('input', e => {
@@ -816,15 +853,18 @@ document.addEventListener('input', e => {
     S.draft[{dname: 'name', dserv: 'servings'}[id]] = el.value; saveDraft();
   } else if (S.draft && el.matches('.eq,.et')) {
     const x = S.draft.rows[+el.dataset.i]; x[el.matches('.eq') ? 'q' : 't'] = el.value.replace(/\n/g, ' '); x.raw = null; saveDraft();
+    if (el.matches('.eq')) $(`.eu[data-i="${el.dataset.i}"]`).innerHTML = uOpts(x);
   }
 });
-// »250 g« → »150«: če vpišeš samo število, ostane prejšnja enota
-document.addEventListener('focusin', e => { if (e.target.matches('.eq')) e.target.dataset.was = e.target.value; });
+document.addEventListener('focusin', e => { if (e.target.matches('.eq')) e.target.select(); });
 document.addEventListener('change', e => {
-  const el = e.target; if (!S.draft || !el.matches('.eq')) return;
-  const v = el.value.trim(), was = parseLine((el.dataset.was || '') + ' x'), now = parseLine(v + ' x');
-  if (!v || /\p{L}/u.test(v) || !was || was.qty == null || !was.unit || !now || now.qty == null) return;
-  el.value = lineAmt({...was, qty: now.qty, lo: now.lo}, 1); S.draft.rows[+el.dataset.i].q = el.value; saveDraft();
+  const el = e.target; if (!S.draft || !el.matches('.eq,.eu,.et')) return;
+  const i = +el.dataset.i, x = S.draft.rows[i]; if (!x || x.h) return;
+  const put = o => { Object.assign(x, o); const q = $(`.eq[data-i="${i}"]`), t = $(`.et[data-i="${i}"]`); q.value = x.q; t.value = x.t; grow(t); $(`.eu[data-i="${i}"]`).innerHTML = uOpts(x); };
+  if (el.matches('.eu')) { x.u = el.value; x.raw = null; }
+  else if (el.matches('.eq')) { const p = parseLine(x.q + ' x'); if (p && p.qty != null && p.unit) { const a = amtParts(p, 1); put({q: a.q, u: a.u}); } } // »150 g« v polju za količino
+  else if (!x.q.trim() && x.t.trim()) { const [n, more] = toRows([x.t]); if (n && !n.h && !more) put({...n, raw: null}); } // »250 g riža« v polju za ime ali ime brez količine
+  saveDraft();
 });
 $('#fCam').addEventListener('change', e => photos(e.target));
 $('#fPic').addEventListener('change', e => photos(e.target));
@@ -840,12 +880,12 @@ $('#fImport').addEventListener('change', async e => {
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function loadAll() {
   S.recipes = {};
-  for (const [id, r] of Object.entries(obj(LS.get('recipes', {})))) if (r && r.name && Array.isArray(r.lines) && /^[\w-]+$/.test(id)) { const {steps, ...o} = r; S.recipes[id] = {...o, id, name: String(r.name), lines: r.lines.map(String), servings: +r.servings > 0 ? +r.servings : null, url: r.url && httpUrl(String(r.url)) || ''}; }
+  for (const [id, r] of Object.entries(obj(LS.get('recipes', {})))) if (r && r.name && Array.isArray(r.lines) && /^[\w-]+$/.test(id)) { const {steps, ...o} = r; S.recipes[id] = {...o, id, name: String(r.name), lines: fillLines(r.lines.map(String)), servings: +r.servings > 0 ? +r.servings : null, url: r.url && httpUrl(String(r.url)) || ''}; }
   const pn = LS.get('plan', []); S.plan = (Array.isArray(pn) ? pn : []).filter(p => p && S.recipes[p.id] && +p.n > 0).map(p => ({id: p.id, n: +p.n}));
   const l = obj(LS.get('list', {})); S.list = {extras: (Array.isArray(l.extras) ? l.extras : []).filter(x => x && x.text), done: obj(l.done), removed: obj(l.removed), need: obj(l.need)};
   const st = obj(LS.get('settings', {})); S.settings = {pantry: Array.isArray(st.pantry) ? st.pantry.map(String) : [...PANTRY0], lastExport: st.lastExport || null};
   S.cats = obj(LS.get('cats', {}));
-  const d = LS.get('draft', null); S.draft = d && Array.isArray(d.rows) ? {name: '', servings: '', url: '', warn: '', ...d} : d && typeof d.lines === 'string' ? {id: d.id, name: d.name || '', servings: d.servings || '', url: d.url || '', source: d.source, warn: '', rows: toRows(d.lines.split('\n'))} : null;
+  const d = LS.get('draft', null); S.draft = d && Array.isArray(d.rows) ? {name: '', servings: '', url: '', warn: '', ...d, rows: d.rows.flatMap(x => x.u != null ? [x] : toRows([x.raw ?? x.q + ' ' + x.t]))} : d && typeof d.lines === 'string' ? {id: d.id, name: d.name || '', servings: d.servings || '', url: d.url || '', source: d.source, warn: '', rows: toRows(d.lines.split('\n'))} : null;
 }
 
 loadAll();
