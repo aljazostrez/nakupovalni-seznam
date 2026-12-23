@@ -67,7 +67,7 @@ const LS = {
    Zapis: ime[:spol][=sopomenka|sopomenka]. Spol: f, m, n, fp, mp, np; privzeto po končnici
    (-a f, -o/-e n, -i mp, sicer m); x = se ne sklanja (tuja beseda). */
 const DICT = {
-  zel: `čebula,mlada čebula,šalotka,česen,por,krompir,sladki krompir=batata,korenje=korenček|koren,paradižnik,češnjev paradižnik=češnjevec,paprika,feferon,čili,kumara=kumarica,bučka,buča,hokaido buča=hokaido,jajčevec=melancan,cvetača,brokoli,zelje,kislo zelje,ohrovt,brstični ohrovt,blitva,špinača,solata,rukola,motovilec,radič,redkvica,rdeča pesa=pesa,repa,kisla repa,kolerabica,zelena,gomoljna zelena,stebelna zelena,koromač,beluši:mp=šparglji,artičoka,avokado:m,gobe:fp=gobice,šampinjoni=šampinjon,jurčki=jurček,ingver,limona=limonin sok|limonina lupina|sok limone|lupina limone|lupinica limone|limonina lupinica|naribana lupina limone,limeta=limetin sok|sok limete,pomaranča=pomarančna lupina,mandarina,grenivka,jabolka:np=jabolko,hruške:fp=hruška,banane:fp=banana,jagode:fp=jagoda,borovnice:fp=borovnica,maline:fp=malina,robide:fp=robida,češnje:fp=češnja,višnje:fp=višnja,slive:fp=sliva,marelice:fp=marelica,breskve:fp=breskev|breskva,nektarine:fp=nektarina,grozdje,lubenica,melona,ananas,mango:m,kivi:m,granatno jabolko,sadje,zelenjava,jušna zelenjava,peteršilj=svež peteršilj,drobnjak,koper=svež koper,koriander,meta,bazilika=sveža bazilika|listi bazilike,žajbelj,stročji fižol,koruzni storž,pehtran,kalčki`,
+  zel: `čebula,mlada čebula,šalotka,česen,por,krompir,sladki krompir=batata,korenje=korenček|koren,paradižnik,češnjev paradižnik=češnjevec,paprika,feferon,čili,kumara=kumarica,bučka,buča,hokaido buča=hokaido,jajčevec=melancan,cvetača,brokoli,zelje,kislo zelje,ohrovt,brstični ohrovt,blitva,špinača,solata,rukola,motovilec,radič,redkvica,rdeča pesa=pesa,repa,kisla repa,kolerabica,zelena,gomoljna zelena,stebelna zelena,koromač,beluši:mp=šparglji,artičoka,avokado:m,gobe:fp=gobice,šampinjoni=šampinjon,jurčki=jurček,ingver,limona=limonin sok|limonina lupina|sok limone|lupina limone|lupinica limone|limonina lupinica|naribana lupina limone,limeta=limetin sok|sok limete|limetina lupinica|limetina lupina|lupinica limete|lupina limete,pomaranča=pomarančna lupina|pomarančna lupinica|lupina pomaranče|lupinica pomaranče|naribana lupina pomaranče,mandarina,grenivka,jabolka:np=jabolko,hruške:fp=hruška,banane:fp=banana,jagode:fp=jagoda,borovnice:fp=borovnica,maline:fp=malina,robide:fp=robida,češnje:fp=češnja,višnje:fp=višnja,slive:fp=sliva,marelice:fp=marelica,breskve:fp=breskev|breskva,nektarine:fp=nektarina,grozdje,lubenica,melona,ananas,mango:m,kivi:m,granatno jabolko,sadje,zelenjava,jušna zelenjava,peteršilj=svež peteršilj,drobnjak,koper=svež koper,koriander,meta,bazilika=sveža bazilika|listi bazilike,žajbelj,stročji fižol,koruzni storž,pehtran,kalčki`,
   meso: `mleto meso=mešano mleto meso,goveje mleto meso=mleto goveje meso,svinjsko mleto meso=mleto svinjsko meso,goveje meso=govedina,svinjsko meso=svinjina,meso,piščanec=piščančje meso,piščančje prsi:fp=piščančji file|piščančji fileji|piščančje prsi brez kosti,piščančja bedra:np=piščančja stegna,piščančja krila:np=piščančja krilca,puranje prsi:fp=puranji file,puranje meso=puran,svinjski file=svinjska ribica,svinjska ribica:f,svinjska rebra:np,svinjski vrat,zrezki=zrezek,teletina=telečje meso,jagnjetina=jagnječje meso,raca,slanina,panceta,šunka=kuhana šunka,pršut,salama,klobasa,kranjska klobasa,hrenovke:fp=hrenovka,čevapčiči,jetra:np=jetrca,kosti:fp=jušne kosti,losos=file lososa|lososov file|lososovi fileji,postrv:f,oslič,brancin,orada,trska,bakala:m,ribe:fp=riba,kozice:fp=kozica|škampi|gamberi,lignji,klapavice:fp=školjke`,
   mleko: `jajca:np=jajce,rumenjaki=rumenjak|jajčni rumenjak,beljaki=beljak|jajčni beljak,mleko,maslo,margarina,smetana,kisla smetana,sladka smetana=smetana za stepanje|smetana za stepenje|sladka smetana za stepanje,smetana za kuhanje,jogurt,grški jogurt,navadni jogurt,skuta,sir,parmezan=parmezanov sir,mocarela=mozzarella|mozarela,mladi sir,feta:f=feta sir,sirni namaz,kremni sir,maskarpone:m=mascarpone|mascarponeja,rikota=ricotta,gauda=gouda,ementalec,edamec,gorgonzola,kozji sir,pinjenec,kefir,tofu:m`,
   kruh: `kruh,toast=toast kruh,bel kruh,žemlja,štruca,bageta,tortilje:fp=tortilja|tortilla|tortile,čapati:m,hlebček=pita kruh,žemljice za burger:fp=bombetke,drobtine:fp=krušne drobtine,piškoti=piškot,maslenti piškoti,otroški piškoti,biskvit,krekerji`,
@@ -538,28 +538,45 @@ const foods = r => r.lines.flatMap(parseMulti).filter(p => !p.head);
 const nLabel = (r, n) => r.servings ? pl(n, F_PORC) : `${fmt(n)}×`;
 
 /* ---------- nakupovalni seznam: vedno izračunan iz receptov in ročnih vnosov ---------- */
-function pantryKeys() { return new Set(S.settings.pantry.map(x => canon(x).key)); }
+// lupinica v vrečki je svoj izdelek pri peki, ne limona
+const BAG = {limona: 'Limonina lupinica', limeta: 'Limetina lupinica', pomaranča: 'Pomarančna lupinica'};
+const bagItem = n => ({key: 'vrecka ' + stem(BAG[n]), name: BAG[n], noun: BAG[n], cat: 'zac', known: true, bag: n});
+const keyOf = x => { const n = Object.keys(BAG).find(k => plain(BAG[k]) === plain(x.trim())); return n ? bagItem(n).key : canon(x).key; };
+function pantryKeys() { return new Set(S.settings.pantry.map(keyOf)); }
 const covers = (was, now) => !!was && Object.keys(now).every(u => (was[u] || 0) + 1e-6 >= now[u]);
 /* Agrumi se kupijo v kosih, ista limona pa da sok in lupinico. Število = ml soka na kos. */
 const CITRUS = {limona: 45, limeta: 30, pomaranča: 80};
 const ML = {ml: 1, zlica: 15, zlicka: 5, skodelica: 240};
+/* Lupinica: 'bag' v vrečki, 'peel' lupina določenega števila sadežev, 'few' malo oziroma po žličkah */
+function zest(p, c) {
+  const t = plain(p.name + ' ' + p.note); if (!CITRUS[c.noun] || !/lupin/.test(t) || /sok/.test(t)) return null;
+  return p.qty != null && /^(vrecka|zavitek)$/.test(p.unit) ? 'bag' : p.qty == null || p.approx || p.unit || p.qty === 1 && /n[aeo]?(ga)? lupin/.test(plain(p.name)) ? 'few' : 'peel';
+}
 function buildList() {
-  const M = new Map(), pan = pantryKeys();
+  const M = new Map(), pan = pantryKeys(), all = [];
   const add = (p, k, src) => {
-    const c = canon(p.name); if (!c.key) return;
+    let c = canon(p.name); if (!c.key) return;
+    const z = zest(p, c); if (z && (z === 'bag' || z === 'few' && bags.has(c.noun))) c = bagItem(c.noun);
     let it = M.get(c.key); if (!it) M.set(c.key, it = {...c, cat: CATS[S.cats[c.key]] ? S.cats[c.key] : c.cat, amt: {}, few: {}, peel: 0, src: []});
     const few = (u, v) => { it.few[u] = Math.max(it.few[u] || 0, v); }, sum = (u, v) => { it.amt[u] = (it.amt[u] || 0) + v; };
-    if (p.qty != null) {
-      const v = p.qty * p.f * k, ml = CITRUS[c.noun], t = ml && plain(p.name + ' ' + p.note), adj = t && /in[aeo]?(ga)? (lupin|sok)/.test(t);
-      if (ml && /lupin/.test(t) && !/sok/.test(t)) { if (p.approx || p.unit || adj && p.qty === 1) few('', 1); else it.peel += v; }
+    if (z === 'few') it.zest = c.noun;
+    if (c.bag) { if (z === 'bag') sum(p.unit, p.qty * k); else few('vrecka', 1); }
+    else if (p.qty != null) {
+      const v = p.qty * p.f * k, ml = CITRUS[c.noun];
+      if (z === 'few') few('', 1);
+      else if (z) it.peel += v;
       else if (p.approx) few(p.unit, p.qty * p.f);
-      else if (ml && /sok/.test(t) && p.unit) { if (ML[p.unit]) sum('', v * ML[p.unit] / ml); else few('', 1); }
+      else if (ml && p.unit && /sok/.test(plain(p.name + ' ' + p.note))) { if (ML[p.unit]) sum('', v * ML[p.unit] / ml); else few('', 1); }
       else sum(p.unit, v);
     }
     it.src.push({...src, amt: lineAmt(p, p.approx ? 1 : k), text: p.text, note: [p.extra, p.approx ? 'recept ne navaja količine' : ''].filter(Boolean).join(', ')});
   };
-  for (const pn of S.plan) { const r = S.recipes[pn.id]; if (r) for (const p of foods(r)) add(p, factor(pn), {rid: r.id, from: r.name}); }
-  for (const x of S.list.extras) for (const p of parseMulti(x.text)) if (!p.head) add(p, 1, {xid: x.id, from: 'Ročno dodano'});
+  for (const pn of S.plan) { const r = S.recipes[pn.id]; if (r) for (const p of foods(r)) all.push([p, factor(pn), {rid: r.id, from: r.name}]); }
+  for (const x of S.list.extras) for (const p of parseMulti(x.text)) if (!p.head) all.push([p, 1, {xid: x.id, from: 'Ročno dodano'}]);
+  // če je vrečka že na seznamu, doma ali izbrana, je dovolj tudi za »malo lupinice«
+  const bags = new Set(Object.keys(BAG).filter(n => S.settings.bag[n] || pan.has(bagItem(n).key)));
+  for (const [p] of all) { const c = canon(p.name); if (zest(p, c) === 'bag') bags.add(c.noun); }
+  for (const a of all) add(...a);
   const L = [...M.values()];
   for (const it of L) {
     if (it.peel && !it.amt.g) it.amt[''] = Math.max(it.amt[''] || 0, it.peel);
@@ -693,6 +710,7 @@ function vItem() {
   ${amtStr(it) ? `<div class="num" style="font-size:26px;font-weight:700">${esc(amtStr(it))}</div>` : ''}
   <div class="card" style="padding:6px 16px"><div class="list">${it.src.map(s => `<div style="padding:10px 0"><div style="font-weight:500">${esc([s.amt, s.text].filter(Boolean).join(' '))}</div><div class="sub">${esc([s.from, s.note].filter(Boolean).join(' · '))}</div></div>`).join('')}</div></div>
   <div><span class="f">Oddelek v trgovini</span><div class="chips">${Object.entries(CATS).map(([k, v]) => `<button class="chip${it.cat === k ? ' on' : ''}" data-act="setCat" data-v="${k}" aria-pressed="${it.cat === k}">${v}</button>`).join('')}</div></div>
+  ${it.bag ? (S.settings.bag[it.bag] ? `<button class="btn ghost" data-act="bag" data-v="${it.bag}">Raje sveža ${it.bag}</button>` : '') : it.zest ? `<button class="btn ghost" data-act="bag" data-v="${it.zest}">Lupinico kupujem v vrečki</button>` : ''}
   <button class="btn ghost" data-act="pantry">${inPan ? 'Ni več vedno doma' : 'To imam vedno doma'}</button>
   <button class="btn danger" data-act="removeItem">Odstrani s tega seznama</button>
   </div>`;
@@ -812,10 +830,11 @@ const A = {
   setCat: v => { S.cats[S.item] = v; save('cats'); render(); },
   pantry: () => {
     const it = listItem(S.item); if (!it) return;
-    if (pantryKeys().has(it.key)) S.settings.pantry = S.settings.pantry.filter(x => canon(x).key !== it.key);
+    if (pantryKeys().has(it.key)) S.settings.pantry = S.settings.pantry.filter(x => keyOf(x) !== it.key);
     else { S.settings.pantry.push(it.name.toLowerCase()); delete S.list.need[it.key]; }
     save('settings'); save('list'); go('list');
   },
+  bag: v => { S.settings.bag = {...S.settings.bag, [v]: !S.settings.bag[v]}; save('settings'); go('list'); toast(S.settings.bag[v] ? 'Zapomnjeno: lupinica v vrečki' : `Zapomnjeno: sveža ${v}`); },
   removeItem: () => {
     const it = listItem(S.item); if (!it) return;
     const x = new Set(it.src.map(s => s.xid).filter(Boolean)); S.list.extras = S.list.extras.filter(e => !x.has(e.id));
@@ -897,7 +916,7 @@ function loadAll() {
   for (const [id, r] of Object.entries(obj(LS.get('recipes', {})))) if (r && r.name && Array.isArray(r.lines) && /^[\w-]+$/.test(id)) { const {steps, ...o} = r; S.recipes[id] = {...o, id, name: String(r.name), lines: fillLines(r.lines.map(String)), servings: +r.servings > 0 ? +r.servings : null, url: r.url && httpUrl(String(r.url)) || ''}; }
   const pn = LS.get('plan', []); S.plan = (Array.isArray(pn) ? pn : []).filter(p => p && S.recipes[p.id] && +p.n > 0).map(p => ({id: p.id, n: +p.n}));
   const l = obj(LS.get('list', {})); S.list = {extras: (Array.isArray(l.extras) ? l.extras : []).filter(x => x && x.text), done: obj(l.done), removed: obj(l.removed), need: obj(l.need)};
-  const st = obj(LS.get('settings', {})); S.settings = {pantry: Array.isArray(st.pantry) ? st.pantry.map(String) : [...PANTRY0], lastExport: st.lastExport || null};
+  const st = obj(LS.get('settings', {})); S.settings = {pantry: Array.isArray(st.pantry) ? st.pantry.map(String) : [...PANTRY0], lastExport: st.lastExport || null, bag: obj(st.bag)};
   S.cats = obj(LS.get('cats', {}));
   const d = LS.get('draft', null); S.draft = d && Array.isArray(d.rows) ? {name: '', servings: '', url: '', warn: '', ...d, rows: d.rows.flatMap(x => x.u != null ? [x] : toRows([x.raw ?? x.q + ' ' + x.t]))} : d && typeof d.lines === 'string' ? {id: d.id, name: d.name || '', servings: d.servings || '', url: d.url || '', source: d.source, warn: '', rows: toRows(d.lines.split('\n'))} : null;
 }
