@@ -13,6 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-
 h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;text-wrap:balance;overflow-wrap:anywhere}
 h2{margin:6px 0 0;font-size:15px;font-weight:600}
 p{margin:0}
+body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg);z-index:6} /* vsebina ne drsi pod uro */
 .sub{font-size:13px;color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .col{display:flex;flex-direction:column;gap:10px}

@@ -49,7 +49,7 @@ const plIdx = n => { const r = n % 100; return r === 1 ? 0 : r === 2 ? 1 : r ===
 const pl = (n, f) => `${n} ${f[plIdx(n)]}`;
 const F_ING = ['sestavina', 'sestavini', 'sestavine', 'sestavin'], F_PORC = ['porcija', 'porciji', 'porcije', 'porcij'], F_REC = ['recept', 'recepta', 'recepti', 'receptov'];
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-const httpUrl = u => { try { const x = new URL(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
+const httpUrl = u => { try { const x = new URL(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u); x.hash = ''; return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 
 let toastT;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3600); }
@@ -69,12 +69,12 @@ const LS = {
 const DICT = {
   zel: `čebula,mlada čebula,šalotka,česen,por,krompir,sladki krompir=batata,korenje=korenček|koren,paradižnik,češnjev paradižnik=češnjevec,paprika,feferon,čili,kumara=kumarica,bučka,buča,hokaido buča=hokaido,jajčevec=melancan,cvetača,brokoli,zelje,kislo zelje,ohrovt,brstični ohrovt,blitva,špinača,solata,rukola,motovilec,radič,redkvica,rdeča pesa=pesa,repa,kisla repa,kolerabica,zelena,gomoljna zelena,stebelna zelena,koromač,beluši:mp=šparglji,artičoka,avokado:m,gobe:fp=gobice,šampinjoni=šampinjon,jurčki=jurček,ingver,limona=limonin sok|limonina lupina|sok limone|lupina limone|lupinica limone|limonina lupinica|naribana lupina limone,limeta=limetin sok|sok limete|limetina lupinica|limetina lupina|lupinica limete|lupina limete,pomaranča=pomarančna lupina|pomarančna lupinica|lupina pomaranče|lupinica pomaranče|naribana lupina pomaranče,mandarina,grenivka,jabolka:np=jabolko,hruške:fp=hruška,banane:fp=banana,jagode:fp=jagoda,borovnice:fp=borovnica,maline:fp=malina,robide:fp=robida,češnje:fp=češnja,višnje:fp=višnja,slive:fp=sliva,marelice:fp=marelica,breskve:fp=breskev|breskva,nektarine:fp=nektarina,grozdje,lubenica,melona,ananas,mango:m,kivi:m,granatno jabolko,sadje,zelenjava,jušna zelenjava,peteršilj=svež peteršilj,drobnjak,koper=svež koper,koriander,meta,bazilika=sveža bazilika|listi bazilike,žajbelj,stročji fižol,koruzni storž,pehtran,kalčki`,
   meso: `mleto meso=mešano mleto meso,goveje mleto meso=mleto goveje meso,svinjsko mleto meso=mleto svinjsko meso,goveje meso=govedina,svinjsko meso=svinjina,meso,piščanec=piščančje meso,piščančje prsi:fp=piščančji file|piščančji fileji|piščančje prsi brez kosti,piščančja bedra:np=piščančja stegna,piščančja krila:np=piščančja krilca,puranje prsi:fp=puranji file,puranje meso=puran,svinjski file=svinjska ribica,svinjska ribica:f,svinjska rebra:np,svinjski vrat,zrezki=zrezek,teletina=telečje meso,jagnjetina=jagnječje meso,raca,slanina,panceta,šunka=kuhana šunka,pršut,salama,klobasa,kranjska klobasa,hrenovke:fp=hrenovka,čevapčiči,jetra:np=jetrca,kosti:fp=jušne kosti,losos=file lososa|lososov file|lososovi fileji,postrv:f,oslič,brancin,orada,trska,bakala:m,ribe:fp=riba,kozice:fp=kozica|škampi|gamberi,lignji,klapavice:fp=školjke`,
-  mleko: `jajca:np=jajce,rumenjaki=rumenjak|jajčni rumenjak,beljaki=beljak|jajčni beljak,mleko,maslo,margarina,smetana,kisla smetana,sladka smetana=smetana za stepanje|smetana za stepenje|sladka smetana za stepanje,smetana za kuhanje,jogurt,grški jogurt,navadni jogurt,skuta,sir,parmezan=parmezanov sir,mocarela=mozzarella|mozarela,mladi sir,feta:f=feta sir,sirni namaz,kremni sir,maskarpone:m=mascarpone|mascarponeja,rikota=ricotta,gauda=gouda,ementalec,edamec,gorgonzola,kozji sir,pinjenec,kefir,tofu:m`,
+  mleko: `jajca:np=jajce,rumenjaki=rumenjak|rumenjaki jajc|jajčni rumenjak,beljaki=beljak|beljaki jajc|jajčni beljak,mleko,maslo,margarina,smetana,kisla smetana,mileram:m=milerama,sladka smetana=smetana za stepanje|smetana za stepenje|sladka smetana za stepanje,smetana za kuhanje,jogurt,grški jogurt,navadni jogurt,skuta,sir,parmezan=parmezanov sir,mocarela=mozzarella|mozarela,mladi sir,feta:f=feta sir,sirni namaz,kremni sir,maskarpone:m=mascarpone|mascarponeja,rikota=ricotta,gauda=gouda,ementalec,edamec,gorgonzola,kozji sir,pinjenec,kefir,tofu:m`,
   kruh: `kruh,toast=toast kruh,bel kruh,žemlja,štruca,bageta,tortilje:fp=tortilja|tortilla|tortile,čapati:m,hlebček=pita kruh,žemljice za burger:fp=bombetke,drobtine:fp=krušne drobtine,piškoti=piškot,maslenti piškoti,otroški piškoti,biskvit,krekerji`,
-  shr: `moka,gladka moka,ostra moka,pšenična moka,polnozrnata moka,koruzna moka,sladkor,sladkor v prahu=mleti sladkor,rjavi sladkor,trsni sladkor,med,javorjev sirup,riž,riž za rižoto,testenine:fp,špageti=špaget,makaroni=makaron,rezanci=rezanec,jušni rezanci,široki rezanci,lazanja=listi za lazanjo|testo za lazanjo,njoki,polenta,koruzni zdrob,pšenični zdrob=zdrob,kuskus,bulgur,kvinoja,ješprenj,ajdova kaša,prosena kaša,kaša,leča,fižol,čičerika,koruza,grah,olje=rastlinsko olje|jedilno olje,sončnično olje,oljčno olje=olivno olje|ekstra deviško oljčno olje|ekstra deviško olivno olje|deviško olivno olje|deviško oljčno olje,bučno olje,repično olje,sezamovo olje,kokosovo olje,kis,jabolčni kis,vinski kis,balzamični kis=balzamiko|aceto balsamico,sojina omaka,ribja omaka,worcester omaka:f=worcestrska omaka,paradižnikova mezga=paradižnikov koncentrat|paradižnikova pasta|mezga,paradižnikova omaka,pelati=pelat|pelirani paradižnik|paradižnik v pločevinki|paradižnik iz pločevinke,pasirani paradižnik=passata|paradižnikova pasata|pasata,sušeni paradižnik=suhi paradižnik,kokosovo mleko,kokosova moka=kokos,ovseni kosmiči=kosmiči,orehi=oreh|orehova jedrca|mleti orehi,lešniki=lešnik,mandlji=mandelj|mleti mandlji,indijski oreščki,arašidi=arašid,arašidovo maslo,pistacije:fp=pistacija,pinjole:fp=pinjola,sezam=sezamova semena,sončnična semena:np,bučna semena:np=bučnice,laneno seme,chia semena:np,rozine:fp=rozina,suhe slive:fp,brusnice:fp=brusnica,marmelada,marelična marmelada,tuna,olive:fp=oliva,kapre:fp=kapra,kisle kumarice:fp,majoneza,gorčica,kečap,ajvar,jušna osnova=jušni fond|zelenjavna osnova|zelenjavna jušna osnova|goveja jušna osnova|kokošja jušna osnova,jušna kocka,juha=goveja juha,čokolada,jedilna čokolada=čokolada za kuhanje,temna čokolada,mlečna čokolada,bela čokolada,nutela=nutella,curry pasta`,
-  zac: `sol:f=morska sol|kuhinjska sol,poper=črni poper|mleti poper|mleti črni poper|sveže mleti poper|sveže mlet črni poper|črni mleti poper,mleta paprika=rdeča mleta paprika|sladka paprika|paprika v prahu|mleta rdeča paprika|mleta sladka paprika,cimet=mleti cimet,muškatni orešček=muškat,kumina,rimska kumina,kurkuma,kari:m=curry|curry v prahu|kari v prahu,origano:m,timijan,rožmarin,majaron,lovor=lovorov list|lovorjev list|lovorovi listi|lovorjevi listi|list lovorja,klinčki=nageljnove žbice|klinček,kardamom,žafran,česen v prahu,čebula v prahu,čili v prahu=čilijevi kosmiči|čili kosmiči,vegeta,začimbe:fp=začimba,pecilni prašek,soda bikarbona:f,kvas,suhi kvas,sveži kvas,vanilin sladkor=vanilijev sladkor|vaniljev sladkor,vanilija=vanilijev ekstrakt|vaniljev ekstrakt|vanilijeva aroma,vanilijev strok,vanilijev puding=puding,želatina,kakav=kakav v prahu,jedilni škrob=škrob|koruzni škrob|gustin,rum,mak=mleti mak,barva za živila,papir za peko`,
-  zam: `listnato testo,vlečeno testo,krhko testo,testo,testo za pico,zamrznjen grah,zamrznjena zelenjava,zamrznjena špinača,sladoled,led`,
-  pij: `voda=hladna voda|topla voda|vrela voda|mlačna voda|vroča voda,mineralna voda,gazirana voda,belo vino,rdeče vino,vino,pivo,sok,pomarančni sok=sok pomaranče,jabolčni sok,kava,čaj,konjak`
+  shr: `moka,gladka moka=bela gladka moka|gladka bela moka|gladka pšenična moka|pšenična gladka moka,ostra moka,pšenična moka,polnozrnata moka,koruzna moka,sladkor,sladkor v prahu=mleti sladkor,rjavi sladkor,trsni sladkor,med,javorjev sirup,riž,riž za rižoto,testenine:fp,špageti=špaget,makaroni=makaron,rezanci=rezanec,jušni rezanci,široki rezanci,lazanja=listi za lazanjo|testo za lazanjo,njoki,polenta,koruzni zdrob,pšenični zdrob=zdrob|gres,kuskus,bulgur,kvinoja,ješprenj,ajdova kaša,prosena kaša,kaša,leča,fižol,čičerika,koruza,grah,olje=rastlinsko olje|jedilno olje,sončnično olje,oljčno olje=olivno olje|ekstra deviško oljčno olje|ekstra deviško olivno olje|deviško olivno olje|deviško oljčno olje,bučno olje,repično olje,sezamovo olje,kokosovo olje,kis,jabolčni kis,vinski kis,balzamični kis=balzamiko|aceto balsamico,sojina omaka,ribja omaka,worcester omaka:f=worcestrska omaka,paradižnikova mezga=paradižnikov koncentrat|paradižnikova pasta|mezga,paradižnikova omaka,pelati=pelat|pelirani paradižnik|paradižnik v pločevinki|paradižnik iz pločevinke,pasirani paradižnik=passata|paradižnikova pasata|pasata,sušeni paradižnik=suhi paradižnik,kokosovo mleko,kokosova moka=kokos,ovseni kosmiči=kosmiči,orehi=oreh|orehova jedrca|mleti orehi,lešniki=lešnik,mandlji=mandelj|mleti mandlji,indijski oreščki,arašidi=arašid,arašidovo maslo,pistacije:fp=pistacija,pinjole:fp=pinjola,sezam=sezamova semena,sončnična semena:np,bučna semena:np=bučnice,laneno seme,chia semena:np,rozine:fp=rozina,suhe slive:fp,brusnice:fp=brusnica,marmelada,marelična marmelada,tuna,olive:fp=oliva,kapre:fp=kapra,kisle kumarice:fp,majoneza,gorčica,kečap,ajvar,jušna osnova=jušni fond|zelenjavna osnova|zelenjavna jušna osnova|goveja jušna osnova|kokošja jušna osnova,jušna kocka,juha=goveja juha,čokolada,jedilna čokolada=čokolada za kuhanje,temna čokolada,mlečna čokolada,bela čokolada,nutela=nutella,curry pasta`,
+  zac: `sol:f=morska sol|kuhinjska sol,poper=črni poper|mleti poper|mleti črni poper|sveže mleti poper|sveže mlet črni poper|črni mleti poper,mleta paprika=rdeča mleta paprika|sladka paprika|paprika v prahu|mleta rdeča paprika|mleta sladka paprika,cimet=mleti cimet,muškatni orešček=muškat,kumina,rimska kumina,kurkuma,kari:m=curry|curry v prahu|kari v prahu,origano:m,timijan,rožmarin,majaron,lovor=lovorov list|lovorjev list|lovorovi listi|lovorjevi listi|list lovorja,klinčki=nageljnove žbice|klinček,kardamom,žafran,česen v prahu,čebula v prahu,čili v prahu=čilijevi kosmiči|čili kosmiči,vegeta,začimbe:fp=začimba,pecilni prašek,soda bikarbona:f,kvas,suhi kvas,sveži kvas,vanilin sladkor=vanilijev sladkor|vaniljev sladkor,vanilija=vanilijev ekstrakt|vaniljev ekstrakt|vanilijeva aroma,vanilijev strok,vaniljeva pasta=bam vaniljeva pasta|vanilijeva pasta,preliv za torte=preliv za torto,vanilijev puding=puding|vaniljev puding|puding vanilija|prašek za vanilijev puding|vanilin puding,želatina,kakav=kakav v prahu,jedilni škrob=škrob|koruzni škrob|gustin,rum,mak=mleti mak,barva za živila,papir za peko`,
+  zam: `listnato testo,vlečeno testo,krhko testo,testo,testo za pico,zamrznjen grah,zamrznjena zelenjava,zamrznjena špinača,sladoled,led,gozdni sadeži=mešani gozdni sadeži|zamrznjeni gozdni sadeži|zmrznjeni gozdni sadeži`,
+  pij: `voda=hladna voda|mrzla voda|ledena voda|topla voda|vrela voda|mlačna voda|vroča voda,mineralna voda,gazirana voda,belo vino,rdeče vino,vino,pivo,sok,pomarančni sok=sok pomaranče,jabolčni sok,kava,čaj,konjak`
 };
 const DICT_EN = {
   zel: 'onion,red onion,garlic,potato,carrot,tomato,bell pepper,cucumber,zucchini,eggplant,cauliflower,broccoli,cabbage,spinach,lettuce,celery,mushroom,ginger,lemon,lemon juice,lime,lime juice,orange,apple,banana,strawberry,blueberry,avocado,parsley,cilantro,basil,mint,scallion,green onion,spring onion',
@@ -237,6 +237,7 @@ function parseLine(raw) {
   s = s.replace(/^(približno|pribl\.|cca\.?|ca\.?|okoli|okrog|vsaj|največ|about|approx\.?|~|≈)\s*(?=[\d\p{L}])/iu, '').replace(/^(malo|nekaj|par|some|a few)\s+(?=\p{L})/iu, (_, a) => { notes.push(a.toLowerCase()); return ''; });
   // »sok 1 limone«, »lupina ene pomaranče«
   s = s.replace(/^((?:naribana\s+)?(?:sok|lupin(?:ic)?a))\s+(\S+)\s+((?:limon|limet|pomaran)\p{L}*)$/iu, (m, a, b, c) => { if (!takeQty(b + ' ' + c)) return m; notes.push(a.toLowerCase()); return b + ' ' + c; });
+  if (/jajc/i.test(s)) s = s.replace(/\s*(?:\bvelikosti\s+(?:XL|S|M|L)\b|(?<=\s)(?:XL|S|M|L)(?:\s+velikosti)?(?=$|[\s,]))/g, m => { notes.push(m.trim()); return ''; });
   let q = takeQty(s), u = null, body = s;
   if (q) { const t = takeUnit(q.rest); if (t && t.rest) { u = t.u; body = t.rest; } else if (t && t.u.f !== 1 || t && /^(g|ml)$/.test(t.u.base)) { u = t.u; body = ''; } else body = q.rest; }
   else {
@@ -259,6 +260,7 @@ function parseLine(raw) {
   if (q) { out.qty = q.v; out.lo = q.lo; }
   if (u) { out.unit = u.base; out.f = u.f; out.lab = u.lab || ''; }
   body = body.replace(/^(of|od)\s+/i, '');
+  if (u && u.lab) body = body.replace(/^(zavitek|zavitka|vrečka|vrečke|vrečko|paket|konzerva|pločevinka)\s+(?=\p{L})/iu, ''); // »10 g zavitek vanilijevega sladkorja«
   out.text = body.trim(); out.extra = notes.join(', ');
   // vse za prvo vejico, »ali …« in »na kocke …« je opomba
   body = body.replace(/\s*(?:,(?!\d)|;|\s[–—-]\s)\s*(.*)$/, (_, a) => { if (a) notes.push(a); return ''; })
@@ -337,7 +339,7 @@ const fillLines = lines => toRows(lines).map(rowLine).filter(Boolean);
 
 /* ---------- recept iz besedila (prilepljeno, OCR, spletna stran) ---------- */
 const H_ING = /^(sestavine|potrebujemo|potrebujete|potrebuješ|kaj potrebujemo|ingredients)\b[^.]{0,40}$/i;
-const H_STEP = /^(postopek|priprava|navodila|navodilo|način priprave|potek priprave|kako pripravimo|directions|instructions|method|preparation|koraki)(\s+\p{L}+){0,2}\s*:?$/iu;
+const H_STEP = /^(postopek|priprava|navodila|navodilo|način priprave|potek priprave|kako pripravimo|directions|instructions|method|preparation|koraki)(\s+\p{L}+){0,6}\s*:?$/iu;
 const H_STEP_IN = /^(postopek|priprava|navodila|način priprave|directions|instructions|method)\s*:\s*(?=\p{L})(?!.{0,25}\bmin)/iu;
 const H_END = /^(komentar|podobn|sorodn|preberi|preberite|povezan|related|comments|oglas|več receptov|avtor|vir:|deli\b|natisni|hranilne vrednosti|nutrition|energijska)/i;
 const NOISE = /(nakupovaln|natisni|shrani recept|oglas|advertis|print|dodaj na|kopiraj|cookie|piškotk(i|e|ov) (na|za|up)|prijav|facebook|pinterest|whatsapp)/i;
@@ -345,8 +347,10 @@ const SERV = /(\d+)\s*(?:[-–]\s*(\d+)\s*)?(oseb|osebe|osebi|osebo|porcij|kos(?
 const TIME = /\b(\d+\s*(min|ur[aeio]?\b|h\b)|čas priprave|zahtevnost|težavnost)/i;
 
 const isStepNo = l => /^\d{1,2}\s*[.)]\s+\p{Lu}/u.test(l) || /^(korak|step)\s*\d/i.test(l);
+// »1 dl mleka zmešamo s pudingom« je korak, ne sestavina
+const VERB = /(?:^|\s)(?!krem)\p{L}{2,}(?:amo|emo|imo)(?=$|[\s,.;])/iu;
 function isIngr(l) {
-  if (l.length > 95 || isStepNo(l) || TIME.test(l) || SERV.test(l) || /[!?]$/.test(l)) return false;
+  if (l.length > 95 || VERB.test(l) || isStepNo(l) || TIME.test(l) || SERV.test(l) || /[!?]$/.test(l)) return false;
   const p = parseLine(l); return !!p && !p.head && p.qty != null && /\p{L}/u.test(p.name) && p.name.split(' ').length < 9;
 }
 const isShortFood = l => l.length <= 45 && !/[.!?]$/.test(l) && !/\d/.test(l) && parseMulti(l).every(p => p.head || canon(p.name).known);
@@ -400,7 +404,32 @@ function parseText(text) {
       r.lines = L.slice(a, b + 1).filter(l => !H_STEP.test(l) && !NOISE.test(l) && !TIME.test(l));
     }
   }
-  const start = best ? best.h : L.length;
+  // recept z več sklopi (testo, krema, preliv …), vsak s svojimi sestavinami in postopkom
+  let start = best ? best.h : L.length;
+  if (best) {
+    const key = l => plain(l).replace(/[^a-z0-9]/g, ''), seen = new Set(r.lines.map(key)), okGap = l => isShortFood(l) || (/:$/.test(l) && l.length < 50 && !H_STEP.test(l));
+    const head = i => { const l = L[i]; return i > 0 && l.length < 50 && !H_STEP.test(l) && !NOISE.test(l) && !TIME.test(l) && !SERV.test(l) && !/\d/.test(l) && (/:$/.test(l) || !/[.,!?]$/.test(l) && l.split(' ').length < 5 && /^\p{Lu}/u.test(l)); };
+    const runs = [];
+    for (let i = 0; i < L.length; i++) {
+      if (i >= best.h && i < best.end || !isIngr(L[i])) continue;
+      const u = runs[runs.length - 1], gap = u && L.slice(u.b + 1, i);
+      if (u && !(u.b < best.h && i >= best.end) && gap.length < 4 && gap.every(okGap)) u.b = i; else runs.push({a: i, b: i});
+    }
+    const before = [], after = [];
+    for (const u of runs) {
+      const pre = u.b < best.h, between = pre ? L.slice(u.b + 1, best.h) : L.slice(best.end, u.a);
+      if (between.some(l => H_END.test(l))) continue;
+      while (u.b + 1 < L.length && u.b + 1 !== best.h && !/:$/.test(L[u.b + 1]) && !H_STEP.test(L[u.b + 1]) && isShortFood(L[u.b + 1]) && !(u.b + 2 < L.length && isIngr(L[u.b + 2]))) u.b++;
+      while (u.a > 1 && u.a - 1 !== best.end - 1 && isShortFood(L[u.a - 1]) && !/:$/.test(L[u.a - 1])) u.a--;
+      const h = head(u.a - 1) && (u.a - 1 >= best.end || pre && /:$/.test(L[u.a - 1])), got = L.slice(u.a, u.b + 1);
+      if (got.filter(isIngr).length < 2 && !h || got.every(l => seen.has(key(l)))) continue; // ponovljen seznam (npr. različica za tisk)
+      got.forEach(l => seen.add(key(l)));
+      (pre ? before : after).push(...(h ? [L[u.a - 1].replace(/:?$/, ':')] : []), ...got);
+      if (pre) start = Math.min(start, u.a - (h ? 1 : 0));
+    }
+    const sub = l => l.replace(/^(?:sestavine|potrebujemo)\s+za\s+(?=\D)(.+?):?$/iu, 'Za $1:'), own = sub(L[best.h]);
+    r.lines = [...before, ...(own !== L[best.h] && (before.length || after.length) ? [own] : []), ...r.lines, ...after].map(sub);
+  }
   r.name = (L.slice(0, start).find(l => /\p{L}{3}/u.test(l) && !SERV.test(l) && !TIME.test(l) && !H_STEP.test(l) && !NOISE.test(l) && !isIngr(l) && l.length < 90) || '').replace(/[:.]$/, '');
   if (r.name === r.name.toUpperCase()) r.name = cap(r.name.toLowerCase());
   for (const l of L.slice(0, best ? best.end : L.length)) { const s = SERV.test(l) && !isIngr(l) && servFrom(l); if (s) { r.servings = s; break; } }
