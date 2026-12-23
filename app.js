@@ -287,9 +287,18 @@ function fAmt(unit, v) {
 function lineAmt(p, k) {
   if (p.qty == null) return '';
   const lo = p.lo != null ? p.lo * k : null, v = p.qty * k;
-  if (p.lab) return (lo != null ? fmt(lo, 1) + '–' : '') + (p.lab === 'g' && v >= 1000 ? fmt(v / 1000, 2) + ' kg' : fmt(v, v < 10 ? 2 : 0) + ' ' + p.lab);
+  if (p.lab) return (lo != null ? fmt(lo, 1) + '–' : '') + (p.lab === 'g' && v >= 1000 ? fmt(v / 1000, 2) + ' kg' : fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0) + ' ' + p.lab);
   return (lo != null ? fq(lo) + '–' : '') + fAmt(p.unit, v);
 }
+
+/* Vrstica za urejanje: q = količina, t = ime; raw ostane nespremenjen, dokler vrstice ne popraviš */
+function toRow(raw) {
+  const p = parseLine(raw); if (!p) return null;
+  return p.head || p.qty == null ? {q: '', t: p.raw.replace(/^[\s•·*–—-]+/, ''), raw: p.raw} : {q: lineAmt(p, 1), t: p.text + (p.extra ? ` (${p.extra})` : ''), raw: p.raw};
+}
+const toRows = lines => lines.map(toRow).filter(Boolean);
+const rowLine = x => (x.raw != null ? x.raw : x.q + ' ' + x.t).replace(/\s+/g, ' ').trim();
+const newRow = () => ({q: '', t: '', raw: null});
 
 /* ---------- recept iz besedila (prilepljeno, OCR, spletna stran) ---------- */
 const H_ING = /^(sestavine|potrebujemo|potrebujete|potrebuješ|kaj potrebujemo|ingredients)\b[^.]{0,40}$/i;
@@ -325,7 +334,7 @@ function cleanLines(text) {
   return out;
 }
 function parseText(text) {
-  const L = cleanLines(text), r = {name: '', servings: null, lines: [], steps: ''};
+  const L = cleanLines(text), r = {name: '', servings: null, lines: []};
   if (!L.length) return r;
   const heads = L.map((l, i) => H_ING.test(l) ? i : -1).filter(i => i >= 0);
   let best = null;
@@ -357,13 +366,6 @@ function parseText(text) {
     }
   }
   const start = best ? best.h : L.length;
-  let si = L.findIndex((l, i) => i >= (best ? best.end : 0) && (H_STEP.test(l) || H_STEP_IN.test(l)));
-  let st = si >= 0 ? L.slice(si).map((l, i) => i ? l : l.replace(H_STEP_IN, '').replace(H_STEP, '')) : best ? L.slice(best.end) : [];
-  if (si < 0 && best) { // postopek pred sestavinami
-    const p = L.findIndex((l, i) => i < best.h && H_STEP.test(l)); if (p >= 0 && !st.length) st = L.slice(p + 1, best.h);
-  }
-  const stop = st.findIndex((l, i) => i > 0 && (H_END.test(l) || H_ING.test(l))); if (stop > 0) st = st.slice(0, stop);
-  r.steps = st.filter(l => l && !NOISE.test(l)).join('\n').slice(0, 6000);
   r.name = (L.slice(0, start).find(l => /\p{L}{3}/u.test(l) && !SERV.test(l) && !TIME.test(l) && !H_STEP.test(l) && !NOISE.test(l) && !isIngr(l) && l.length < 90) || '').replace(/[:.]$/, '');
   if (r.name === r.name.toUpperCase()) r.name = cap(r.name.toLowerCase());
   for (const l of L.slice(0, best ? best.end : L.length)) { const s = SERV.test(l) && !isIngr(l) && servFrom(l); if (s) { r.servings = s; break; } }
@@ -380,7 +382,6 @@ function findRecipe(o, depth = 0) {
   for (const k of ['@graph', 'mainEntity', 'mainEntityOfPage', 'itemListElement', 'item']) { const r = findRecipe(o[k], depth + 1); if (r) return r; }
   return null;
 }
-const flatSteps = x => typeof x === 'string' ? [unhtml(x)] : Array.isArray(x) ? x.flatMap(flatSteps) : x && typeof x === 'object' ? (x.itemListElement ? [x.name ? unhtml(x.name) + ':' : '', ...flatSteps(x.itemListElement)] : flatSteps(x.text || x.name || '')) : [];
 const BLOCK = new Set('P,DIV,LI,UL,OL,H1,H2,H3,H4,H5,H6,TR,TABLE,SECTION,ARTICLE,BR,DT,DD,DL,HEADER,MAIN,FIGCAPTION,LABEL,BLOCKQUOTE'.split(','));
 function domText(el) {
   let o = '';
@@ -401,7 +402,7 @@ function parseHtml(html) {
     const r = findRecipe(j);
     if (r) {
       const lines = [].concat(r.recipeIngredient || r.ingredients).flatMap(x => unhtml(x).split('\n')).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      if (lines.length) return {name: unhtml(r.name) || meta('h1'), servings: [].concat(r.recipeYield || []).map(y => servFrom(y) || (String(y).match(/\d+/) || [])[0]).map(Number).find(n => n > 0 && n < 200) || null, lines, steps: flatSteps(r.recipeInstructions).filter(Boolean).join('\n')};
+      if (lines.length) return {name: unhtml(r.name) || meta('h1'), servings: [].concat(r.recipeYield || []).map(y => servFrom(y) || (String(y).match(/\d+/) || [])[0]).map(Number).find(n => n > 0 && n < 200) || null, lines};
     }
   }
   const micro = [...doc.querySelectorAll('[itemprop="recipeIngredient"],[itemprop="ingredients"]')].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -586,26 +587,20 @@ function vAdd() {
     <div class="row"><label for="fCam" class="btn ghost" role="button" tabindex="0">${IC.cam} Slikaj</label><label for="fPic" class="btn ghost" role="button" tabindex="0">${IC.pic} Izberi</label></div>
     <p class="sub">Besedilo se prebere na telefonu, slika ga ne zapusti. Slikaj naravnost in od blizu.</p></div>
   <div class="card col"><span class="f" style="margin:0">Besedilo</span>
-    ${S.paste != null ? `<textarea id="paste" rows="7" placeholder="Prilepi cel recept: ime, sestavine, postopek" aria-label="Besedilo recepta">${esc(S.paste)}</textarea><button class="btn" data-act="pasteGo">Prepoznaj recept</button>`
+    ${S.paste != null ? `<textarea id="paste" rows="7" placeholder="Prilepi recept: ime in sestavine" aria-label="Besedilo recepta">${esc(S.paste)}</textarea><button class="btn" data-act="pasteGo">Prepoznaj recept</button>`
     : `<div class="row"><button class="btn ghost" data-act="paste">${IC.paste} Prilepi</button><button class="btn ghost" data-act="manual">${IC.pen} Vpiši</button></div>`}</div>
   </div>${nav('')}`;
 }
 
-function preview(d) {
-  const L = d.lines.split('\n').flatMap(parseMulti);
-  if (!L.length) return '<p class="sub">Vsaka sestavina v svojo vrstico, npr. »250 g moke« ali »2 jajci«.</p>';
-  return `<p class="sub" style="margin-bottom:4px">Tako bo na seznamu:</p>${ingGrid(L.map(p => p.head ? p : {...p, a: p.qty == null ? '' : fAmt(p.unit, p.qty * p.f), t: canon(p.name).name}))}`;
-}
 const ingGrid = L => `<div class="ing">${L.map((p, i) => { const e = i === L.length - 1 ? ' last' : ''; return p.head ? `<div class="hd">${esc(p.name)}</div>` : `<div class="q num${e}">${esc(p.a)}</div><div class="${e}">${esc(p.t)}${p.n ? ` <span class="sub">${esc(p.n)}</span>` : ''}</div>`; }).join('')}</div>`;
+const rowHtml = (x, i) => `<div class="er"><input type="text" class="num eq" data-i="${i}" value="${esc(x.q)}" placeholder="količina" aria-label="Količina" autocomplete="off" autocapitalize="off"><textarea class="et" data-i="${i}" rows="1" placeholder="sestavina" aria-label="Sestavina" autocapitalize="off" enterkeyhint="next">${esc(x.t)}</textarea><button class="icon bare" data-act="delRow" data-v="${i}" aria-label="Odstrani sestavino${x.t ? ': ' + esc(x.t) : ''}">${IC.x}</button></div>`;
 function vEdit() {
   const d = S.draft; if (!d) return vAdd();
   return `<div class="wrap">${head(d.id ? 'Uredi recept' : 'Nov recept', d.id ? 'recipe' : 'add')}
   ${d.warn ? `<div class="note">${esc(d.warn)}</div>` : ''}
   <div><label class="f" for="dname">Ime</label><input type="text" id="dname" value="${esc(d.name)}" placeholder="npr. Palačinke" autocomplete="off"></div>
   <div style="max-width:160px"><label class="f" for="dserv">Število porcij</label><input type="text" id="dserv" inputmode="decimal" class="num" value="${esc(d.servings)}" placeholder="ni znano" autocomplete="off"></div>
-  <div><label class="f" for="dlines">Sestavine (vsaka v svoji vrstici)</label><textarea id="dlines" rows="6" autocapitalize="off" placeholder="250 g moke&#10;2 jajci&#10;5 dl mleka">${esc(d.lines)}</textarea></div>
-  <div class="card" id="prev" style="padding:12px 16px">${preview(d)}</div>
-  <div><label class="f" for="dsteps">Postopek (neobvezno)</label><textarea id="dsteps" rows="4">${esc(d.steps)}</textarea></div>
+  <div><span class="f">Sestavine</span><div class="card list rows">${d.rows.map(rowHtml).join('')}<button class="addrow" data-act="addRow">${IC.plus} Dodaj sestavino</button></div></div>
   <button class="btn" data-act="saveRecipe">Shrani recept</button>
   ${d.id ? `<button class="btn danger${S.arm ? ' arm' : ''}" data-act="delRecipe">${S.arm ? 'Res izbrišem recept?' : 'Izbriši recept'}</button>` : ''}
   </div>`;
@@ -617,9 +612,8 @@ function vRecipe() {
   const L = r.lines.map(parseLine).filter(Boolean).map(x => x.head ? x : {a: lineAmt(x, k), t: x.text, n: x.extra});
   return `<div class="wrap">${head(r.name, S.back, `<button class="icon" data-act="edit" aria-label="Uredi recept">${IC.pen}</button>`)}
   ${r.url ? `<a class="sub" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(host(r.url))}</a>` : ''}
-  <div class="card"><div class="row between"><h2 style="margin:0">Sestavine</h2><div class="row"><span class="sub">${r.servings ? 'porcije' : 'količina'}</span>${stepper(p ? 'planN' : 'curN', r.id, r, n)}</div></div>${ingGrid(L)}</div>
+  <div class="card"><div class="row between"><h2 style="margin:0">Sestavine</h2><div class="row"><span class="sub">${r.servings ? 'porcije' : 'količina'}</span>${stepper(p ? 'planN' : 'curN', r.id, r, n)}</div></div>${ingGrid(L)}<button class="addrow" data-act="edit">${IC.pen} Uredi sestavine</button></div>
   <button class="btn${p ? ' ghost' : ''}" data-act="toggle" data-v="${r.id}">${p ? IC.check + ' Na seznamu – odstrani' : `Dodaj na seznam · ${nLabel(r, n)}`}</button>
-  ${r.steps ? `<div class="card"><h2 style="margin:0 0 8px">Postopek</h2><div class="steps">${esc(r.steps)}</div></div>` : ''}
   </div>${nav('')}`;
 }
 
@@ -683,14 +677,14 @@ function go(v) { S.view = v; S.arm = false; render(); window.scrollTo(0, 0); }
 
 /* ---------- dejanja ---------- */
 function newDraft(o, warn = '') {
-  S.draft = {name: (o.name || '').slice(0, 120), servings: o.servings ? String(o.servings) : '', lines: (o.lines || []).join('\n'), steps: o.steps || '', url: o.url || '', source: o.source || 'roka', warn};
+  S.draft = {name: (o.name || '').slice(0, 120), servings: o.servings ? String(o.servings) : '', rows: o.lines && o.lines.length ? toRows(o.lines) : [newRow()], url: o.url || '', source: o.source || 'roka', warn};
   saveDraft(); S.err = ''; go('edit');
 }
 function fromText(text, source, extra = {}) {
   const r = parseText(text);
-  if (source === 'slika') r.steps = r.steps.replace(/([\p{Ll},])-?\n(?=\p{Ll})/gu, (m, a) => /-/.test(m) ? a : a + ' '); // prelom vrstic v knjigi
-  if (!r.lines.length) r.steps = text.trim();
-  newDraft({...r, ...extra, source}, !r.lines.length ? 'Sestavin nisem prepoznal. Vse besedilo je v postopku – prestavi sestavine v zgornje polje.' : source === 'slika' ? 'Preveri količine – pri branju s slike se lahko zmoti kakšna številka.' : '');
+  const ok = r.lines.length > 0;
+  if (!ok) r.lines = cleanLines(text).filter(l => l !== r.name && l.length <= 60).slice(0, 40);
+  newDraft({...r, ...extra, source}, !ok ? 'Sestavin nisem zanesljivo prepoznal. Popravi vrstice in odstrani, kar ne sodi zraven.' : source === 'slika' ? 'Preveri količine – pri branju s slike se lahko zmoti kakšna številka.' : '');
 }
 async function photos(input) {
   const files = [...input.files]; input.value = ''; if (!files.length) return;
@@ -739,17 +733,20 @@ const A = {
   },
   manual: () => newDraft({}),
   dropDraft: () => { S.draft = null; saveDraft(); render(); },
-  edit: () => { const r = S.recipes[S.cur]; S.draft = {id: r.id, name: r.name, servings: r.servings ? inVal(r.servings) : '', lines: r.lines.join('\n'), steps: r.steps || '', url: r.url || '', source: r.source, warn: ''}; saveDraft(); go('edit'); },
+  edit: () => { const r = S.recipes[S.cur]; S.draft = {id: r.id, name: r.name, servings: r.servings ? inVal(r.servings) : '', rows: toRows(r.lines), url: r.url || '', source: r.source, warn: ''}; saveDraft(); go('edit'); },
   saveRecipe: () => {
-    const d = S.draft, name = d.name.trim(), lines = d.lines.split('\n').map(l => l.trim()).filter(Boolean), sv = num(d.servings);
+    const d = S.draft, name = d.name.trim(), lines = d.rows.filter(x => x.t.trim() || x.q.trim()).map(rowLine).filter(Boolean), sv = num(d.servings);
     if (!name) { toast('Vpiši ime recepta'); $('#dname').focus(); return; }
-    if (!lines.some(l => { const p = parseLine(l); return p && !p.head; })) { toast('Vpiši vsaj eno sestavino'); $('#dlines').focus(); return; }
+    if (d.rows.some(x => x.q.trim() && !x.t.trim())) { toast('Pri eni od količin manjka ime sestavine'); document.querySelectorAll('.et')[d.rows.findIndex(x => x.q.trim() && !x.t.trim())].focus(); return; }
+    if (!lines.some(l => { const p = parseLine(l); return p && !p.head; })) { toast('Vpiši vsaj eno sestavino'); return; }
     const old = d.id && S.recipes[d.id], id = old ? old.id : 'r' + uid(), now = Date.now();
-    const r = {id, name: name.slice(0, 120), servings: sv > 0 ? Math.min(99, Math.max(1, Math.round(sv))) : null, lines, steps: d.steps.trim(), url: d.url || '', source: d.source || 'roka', created: old ? old.created : now, updated: now};
+    const r = {id, name: name.slice(0, 120), servings: sv > 0 ? Math.min(99, Math.max(1, Math.round(sv))) : null, lines, url: d.url || '', source: d.source || 'roka', created: old ? old.created : now, updated: now};
     const p = planOf(id); if (p && old) { p.n = Math.max(r.servings ? 1 : .5, r.servings ? Math.round(p.n / base(old) * base(r)) : p.n / base(old)); save('plan'); }
     S.recipes[id] = r; if (!save('recipes')) return;
     S.draft = null; saveDraft(); S.cur = id; S.curBase = null; S.back = 'recipes'; go('recipe'); toast('Recept shranjen');
   },
+  addRow: () => { S.draft.rows.push(newRow()); saveDraft(); render(); const q = document.querySelectorAll('.eq'); q[q.length - 1].focus(); },
+  delRow: v => { S.draft.rows.splice(+v, 1); if (!S.draft.rows.length) S.draft.rows.push(newRow()); saveDraft(); render(); },
   delRecipe: () => { if (!S.arm) { S.arm = true; render(); window.scrollTo(0, document.body.scrollHeight); return; } const id = S.draft.id; delete S.recipes[id]; save('recipes'); setPlan(id, 0); S.draft = null; saveDraft(); go('recipes'); toast('Recept izbrisan'); },
 
   check: v => { const it = listItem(v); if (!it) return; if (it.done) delete S.list.done[v]; else S.list.done[v] = {...it.amt}; save('list'); if (navigator.vibrate) navigator.vibrate(15); render(); },
@@ -802,6 +799,11 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label[role=button]')) { e.preventDefault(); e.target.click(); }
   if (e.key === 'Enter' && e.target.id === 'url') A.urlGo();
   if (e.key === 'Enter' && e.target.id === 'extra') A.addExtra();
+  if (e.key === 'Enter' && e.target.matches('.eq,.et')) { // količina → ime → naslednja vrstica
+    e.preventDefault(); const i = +e.target.dataset.i;
+    if (e.target.matches('.eq')) document.querySelectorAll('.et')[i].focus();
+    else if (i + 1 < S.draft.rows.length) document.querySelectorAll('.eq')[i + 1].focus(); else if (e.target.value.trim()) A.addRow();
+  }
 });
 document.addEventListener('input', e => {
   const el = e.target, id = el.id;
@@ -810,10 +812,19 @@ document.addEventListener('input', e => {
   else if (id === 'url') S.url = el.value;
   else if (id === 'paste') S.paste = el.value;
   else if (id === 'pan') { S.settings.pantry = el.value.split('\n').map(x => x.trim()).filter(Boolean); save('settings'); }
-  else if (S.draft && ['dname', 'dserv', 'dlines', 'dsteps'].includes(id)) {
-    S.draft[{dname: 'name', dserv: 'servings', dlines: 'lines', dsteps: 'steps'}[id]] = el.value; saveDraft();
-    if (id === 'dlines') $('#prev').innerHTML = preview(S.draft);
+  else if (S.draft && ['dname', 'dserv'].includes(id)) {
+    S.draft[{dname: 'name', dserv: 'servings'}[id]] = el.value; saveDraft();
+  } else if (S.draft && el.matches('.eq,.et')) {
+    const x = S.draft.rows[+el.dataset.i]; x[el.matches('.eq') ? 'q' : 't'] = el.value.replace(/\n/g, ' '); x.raw = null; saveDraft();
   }
+});
+// »250 g« → »150«: če vpišeš samo število, ostane prejšnja enota
+document.addEventListener('focusin', e => { if (e.target.matches('.eq')) e.target.dataset.was = e.target.value; });
+document.addEventListener('change', e => {
+  const el = e.target; if (!S.draft || !el.matches('.eq')) return;
+  const v = el.value.trim(), was = parseLine((el.dataset.was || '') + ' x'), now = parseLine(v + ' x');
+  if (!v || /\p{L}/u.test(v) || !was || was.qty == null || !was.unit || !now || now.qty == null) return;
+  el.value = lineAmt({...was, qty: now.qty, lo: now.lo}, 1); S.draft.rows[+el.dataset.i].q = el.value; saveDraft();
 });
 $('#fCam').addEventListener('change', e => photos(e.target));
 $('#fPic').addEventListener('change', e => photos(e.target));
@@ -829,12 +840,12 @@ $('#fImport').addEventListener('change', async e => {
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function loadAll() {
   S.recipes = {};
-  for (const [id, r] of Object.entries(obj(LS.get('recipes', {})))) if (r && r.name && Array.isArray(r.lines) && /^[\w-]+$/.test(id)) S.recipes[id] = {...r, id, name: String(r.name), lines: r.lines.map(String), servings: +r.servings > 0 ? +r.servings : null, steps: String(r.steps || ''), url: r.url && httpUrl(String(r.url)) || ''};
+  for (const [id, r] of Object.entries(obj(LS.get('recipes', {})))) if (r && r.name && Array.isArray(r.lines) && /^[\w-]+$/.test(id)) { const {steps, ...o} = r; S.recipes[id] = {...o, id, name: String(r.name), lines: r.lines.map(String), servings: +r.servings > 0 ? +r.servings : null, url: r.url && httpUrl(String(r.url)) || ''}; }
   const pn = LS.get('plan', []); S.plan = (Array.isArray(pn) ? pn : []).filter(p => p && S.recipes[p.id] && +p.n > 0).map(p => ({id: p.id, n: +p.n}));
   const l = obj(LS.get('list', {})); S.list = {extras: (Array.isArray(l.extras) ? l.extras : []).filter(x => x && x.text), done: obj(l.done), removed: obj(l.removed), need: obj(l.need)};
   const st = obj(LS.get('settings', {})); S.settings = {pantry: Array.isArray(st.pantry) ? st.pantry.map(String) : [...PANTRY0], lastExport: st.lastExport || null};
   S.cats = obj(LS.get('cats', {}));
-  const d = LS.get('draft', null); S.draft = d && typeof d.lines === 'string' ? {name: '', servings: '', steps: '', url: '', warn: '', ...d} : null;
+  const d = LS.get('draft', null); S.draft = d && Array.isArray(d.rows) ? {name: '', servings: '', url: '', warn: '', ...d} : d && typeof d.lines === 'string' ? {id: d.id, name: d.name || '', servings: d.servings || '', url: d.url || '', source: d.source, warn: '', rows: toRows(d.lines.split('\n'))} : null;
 }
 
 loadAll();

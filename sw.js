@@ -1,7 +1,7 @@
 // Service worker: najprej splet (da so posodobitve takoj vidne), brez povezave iz predpomnilnika.
 // Ob spremembi datotek povečaj VERSION. Bralnik besedila (/ocr/, ~5 MB) se shrani šele ob prvi uporabi
 // in ima svoj predpomnilnik, da ga nova različica aplikacije ne prenaša znova; ob zamenjavi datotek v /ocr/ povečaj OCR.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'nakupovalni-seznam-' + VERSION;
 const OCR = 'nakupovalni-seznam-ocr-v1';
 const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];

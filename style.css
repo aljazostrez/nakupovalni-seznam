@@ -56,7 +56,12 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .ing .q{font-weight:600;color:var(--acc);text-align:right;max-width:130px}
 .ing .hd{grid-column:1/-1;font-weight:600;font-size:13px;color:var(--muted);padding-top:14px}
 .ing>.last{border-bottom:0}
-.steps{white-space:pre-line;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.rows{padding:4px 6px 4px 12px}
+.er{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
+.er .eq{width:112px;flex:none;padding:0 8px;text-align:right;font-weight:600;color:var(--acc)}
+.er .eq::placeholder{font-weight:400}
+.er .et{flex:1;padding:9px 10px}
+.addrow{width:100%;min-height:52px;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;color:var(--acc)}
 
 /* seznam */
 .cat{font-size:12px;font-weight:600;color:var(--muted);margin:4px 2px -6px}
